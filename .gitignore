@@ -1,0 +1,20 @@
+# Local environments and caches
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+.DS_Store
+
+# Secrets and customer data
+.env*
+private/
+data/
+pilot_pack/
+*.db*
+*.sqlite*
+*.jsonl
+*.log
+*.pem
+*.key
+*.zip

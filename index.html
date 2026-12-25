@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Dellivery · Rescue desk</title>
+<style>
+:root {
+  --ink:#192d34; --muted:#64777e; --line:#e0e7e9; --surface:#fff;
+  --canvas:#f3f6f7; --nav:#152f37; --accent:#087a65; --accent-dark:#076452;
+  --pale:#e6f4ef; --warn:#955a13; --danger:#b43840; --radius:14px;
+  --shadow:0 2px 8px rgba(21,47,55,.045);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+button,input,select,a{font:inherit;color:inherit}
+button,a{touch-action:manipulation}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.48}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #66b6aa;outline-offset:2px}
+button,input,select{border:1px solid #cbd8dc;border-radius:9px;background:#fff;padding:9px 12px}
+button:hover:not(:disabled),a.button:hover{background:#ecf3f3;border-color:#9cb8b9}
+button.primary,.button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.primary:hover:not(:disabled){background:var(--accent-dark);border-color:var(--accent-dark)}
+button.secondary,.button{border:1px solid #cbd8dc;border-radius:9px;background:#fff;padding:9px 12px;font-weight:620;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button.secondary{font-weight:620}
+h1,h2,h3,p{margin:0}
+h1{font-size:27px;line-height:1.2;letter-spacing:-.8px;font-weight:720}
+h2{font-size:16px;line-height:1.3;letter-spacing:-.2px}
+h3{font-size:12px;font-weight:650;color:var(--muted);letter-spacing:.02em}
+small,.muted{color:var(--muted);font-size:12px}
+.num{font-variant-numeric:tabular-nums}
+.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.topbar{background:var(--nav);color:#fff;padding:13px max(20px,calc((100vw - 1490px)/2));display:flex;align-items:center;justify-content:space-between;gap:15px}
+.brandlock{display:flex;align-items:center;gap:12px;min-width:0}
+.brandmark{width:36px;height:36px;display:grid;place-items:center;background:#bfead9;color:#153e34;border-radius:10px;font-size:20px;font-weight:800;flex:none}
+.brandname{font-size:16px;font-weight:720;letter-spacing:-.2px}
+.brandcontext{color:#bfd0d4;font-size:12px}
+.topnav{display:flex;align-items:center;gap:4px;margin-left:auto}
+.topnav button{background:transparent;border:1px solid transparent;color:#cfdee0;font-size:12px;padding:7px 10px;white-space:nowrap}
+.topnav button:hover:not(:disabled){color:#fff;background:#284851;border-color:#42616a}
+#mode{display:inline-flex;align-items:center;gap:7px;font-weight:620;font-size:12px;background:#284851;border:1px solid #42616a;border-radius:99px;padding:6px 10px;white-space:nowrap}
+#mode:before{content:"";width:7px;height:7px;border-radius:50%;background:#86dcbf}
+main{max-width:1530px;margin:0 auto;padding:24px 20px 36px}
+.page-head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.heading-meta{margin-top:5px;color:var(--muted);font-size:12px}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#connection{font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+#connection:before{content:"";width:7px;height:7px;border-radius:50%;background:#88a1a5}
+#connection[data-state="ok"]:before{background:var(--accent)}
+#connection[data-state="error"]{color:var(--danger)}
+#connection[data-state="error"]:before{background:var(--danger)}
+#error{background:#fff1f0;border:1px solid #f2c8c5;color:#9f2d33;padding:10px 12px;border-radius:10px;margin-bottom:12px}
+#error:empty{display:none}
+#metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 15px;min-width:0;box-shadow:var(--shadow)}
+.kpi.tint{background:#eaf6f0;border-color:#cce8da}
+.kpi.review{border-left:4px solid #dfa746}
+.kpi-label{font-size:12px;font-weight:630;color:#526a73;display:block}
+.kpi-value{font-size:30px;font-weight:740;letter-spacing:-.8px;margin-top:2px;display:block;line-height:1.2;font-variant-numeric:tabular-nums}
+.kpi-note{font-size:11px;color:var(--muted);display:block;margin-top:5px;min-height:16px}
+.kpi.kpi-link{display:block;text-align:left;cursor:pointer;width:100%;transition:border-color .16s,box-shadow .16s}
+.kpi.kpi-link:hover:not(:disabled){background:#fff;border-color:#a6c9bd;box-shadow:0 3px 10px #163e3510}
+.kpi.kpi-link.tint:hover:not(:disabled){background:#e3f3eb}
+.business{padding:15px 16px;margin:0 0 14px;scroll-margin-top:14px}
+.business h2{font-size:16px}.business .chart-note{margin:3px 0 11px}
+.target-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.target{border:1px solid #dfe9e7;background:#f9fbfa;border-radius:10px;padding:10px 12px;min-width:0}
+.target strong{font-size:21px;letter-spacing:-.4px;display:block;margin:2px 0 1px}
+.target h3{font-size:12px;color:#3f5962}.target p{font-size:11px;color:var(--muted)}
+.target-status{font-size:11px;font-weight:620;color:#536b74;margin-top:5px;display:block}
+.business-foot{font-size:11px;color:var(--muted);margin-top:10px}
+.estimator{padding:0 15px;margin:0 0 14px}
+.estimator summary{cursor:pointer;padding:12px 0;font-weight:680;color:#31555d}
+.estimator summary:focus-visible{outline:3px solid #66b6aa;outline-offset:2px;border-radius:5px}
+.estimate-wrap{border-top:1px solid var(--line);padding:13px 0 15px}
+.estimate-inputs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px 12px;margin:11px 0}
+.estimate-inputs label{display:block;font-size:11px;color:#536b74;font-weight:620;margin-bottom:4px}
+.estimate-inputs input{width:100%;min-width:0;font-size:13px;padding:8px 10px;line-height:1.25}
+.estimate-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
+.estimate-result{background:#f0f6f4;border:1px solid #d8e7e2;border-radius:9px;padding:10px 12px}
+.estimate-result strong{display:block;font-size:19px;letter-spacing:-.3px;font-variant-numeric:tabular-nums;color:#244e45}
+.estimate-assumption{font-size:11px;color:var(--muted);margin-top:6px}
+.estimate-compare{font-size:12px;font-weight:620;color:#546b75}
+.estimate-compare.good{color:#176c4e}.estimate-compare.warn{color:var(--warn)}
+.analytics{display:grid;grid-template-columns:1.08fr 1fr 1fr;gap:12px;margin-bottom:14px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);min-width:0;box-shadow:var(--shadow)}
+.chart-card{padding:15px 16px}
+.chart-card h2{margin-bottom:4px}
+.chart-note{font-size:11.5px;color:var(--muted);margin-bottom:11px}
+.bar-row{display:grid;grid-template-columns:minmax(98px,1.13fr) minmax(35px,.9fr) minmax(26px,auto);align-items:center;gap:9px;margin:8px 0;line-height:1.3}
+.bar-label{font-size:12px;color:#3e5962;overflow-wrap:anywhere}
+.bar-track{height:8px;border-radius:8px;background:#eaf0f0;overflow:hidden}
+.bar-fill{display:block;height:100%;border-radius:8px;background:var(--bar,#16836d);transition:width .22s}
+.bar-count{font-size:12px;font-weight:670;text-align:right;font-variant-numeric:tabular-nums}
+.timing-head{display:flex;align-items:baseline;gap:7px;margin:7px 0 9px}
+#median{font-size:27px;font-weight:740;letter-spacing:-.6px;font-variant-numeric:tabular-nums}
+#reason-list{margin-top:12px;border-top:1px solid var(--line);padding-top:9px}
+#reason-list h3{margin-bottom:6px}
+.reason-line{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#526771;margin:4px 0}
+#health-panel{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:11px 15px;margin-bottom:22px;font-size:12px}
+.health-item{display:flex;align-items:center;gap:6px;white-space:nowrap;color:#49626b}
+.health-item strong{color:var(--ink);font-weight:680}
+.health-item.warn,.health-item.warn strong{color:var(--warn)}
+.health-item.bad,.health-item.bad strong{color:var(--danger)}
+.health-dot{width:7px;height:7px;background:#9caaad;border-radius:50%;flex:none}
+.health-dot.good{background:var(--accent)}.health-dot.bad{background:var(--danger)}.health-dot.warn{background:#d89a35}
+#health-note{flex:1 1 100%;color:var(--muted);font-size:11px}
+.workspace-title{margin:0 0 10px;display:flex;align-items:center;justify-content:space-between}
+.workspace-title h2{font-size:19px}
+#workspace-section{scroll-margin-top:14px}
+.review-strip{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:0 0 10px;padding:9px 11px}
+.review-strip>span{color:var(--muted);font-size:11px;font-weight:650;margin-right:4px}
+.review-chip{display:flex;align-items:center;gap:8px;font-size:11px;padding:6px 8px;background:#f8fafb;border-radius:8px;border-color:#dce7e9;text-align:left}
+.review-chip strong{font-variant-numeric:tabular-nums;font-size:12px}.review-chip.reconcile{color:#a53c38;background:#fff1ee;border-color:#efcec8}
+.review-chip.agent_review{color:#855917;background:#fff7e9;border-color:#f0e2c8}
+.review-chip.no_reply{color:#4b6975}.review-chip.is-selected{box-shadow:0 0 0 2px #a9c9bf;border-color:#79b7a2}
+#layout{display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);gap:14px;align-items:start}
+.queue-panel{padding:14px}
+.queue-heading{margin-bottom:12px}
+#queue-count{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+#search{width:100%;font-size:13px;margin-bottom:8px}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px}
+.filters select{min-width:0;width:100%;font-size:12px;padding:8px 6px}
+.filters label{display:block;color:var(--muted);font-size:11px;font-weight:600;margin-bottom:3px}
+#queue{overflow:auto;max-height:570px;min-height:100px;overscroll-behavior:contain}
+.case-row{display:block;width:100%;padding:11px 10px;text-align:left;border:1px solid transparent;border-bottom-color:#edf1f2;border-radius:8px;background:#fff;overflow-wrap:anywhere;margin:0;min-height:66px}
+.case-row:hover:not(:disabled){background:#f1f6f5;border-color:#d6e7e2}
+.case-row.focus{background:#e8f5f0;border-color:#b7dcd0;box-shadow:inset 3px 0 0 var(--accent)}
+.case-row-top,.case-row-meta{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.case-brand{font-weight:680;font-size:13px;min-width:0}
+.case-row-meta{color:var(--muted);font-size:11px;margin-top:5px;flex-wrap:wrap}
+.case-reason{font-size:11px;color:var(--muted);margin-top:3px}
+.review-label{font-size:11px;font-weight:650;color:#926221;margin-top:3px}
+.review-label.reconcile{color:var(--danger)}.review-label.no_reply{color:#56727e}.review-label.takeover{color:#4c6470}
+.badge{display:inline-flex;align-items:center;padding:3px 7px;border-radius:99px;font-size:10px;font-weight:670;white-space:nowrap;background:#e9eff1;color:#475d65;line-height:1.4}
+.badge.active{background:#e2f1f9;color:#205c77}.badge.done{background:#e0f3e9;color:#166443}
+.badge.review{background:#fff0d8;color:#8a5715}.badge.blocked{background:#fae8e8;color:#a04248}
+.badge.sending{background:#ece8fa;color:#5b4490}.badge.closed{background:#e9ecee;color:#5b6c73}
+.pagination{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:10px;margin-top:8px}
+.pagination button{font-size:12px;padding:7px 9px}
+#page-indicator{color:var(--muted);font-size:11px}
+.empty-state{padding:30px 16px;text-align:center;color:var(--muted);font-size:13px}
+#view{padding:0;overflow:hidden;min-width:0}
+.view-head{padding:17px 18px 12px;border-bottom:1px solid var(--line)}
+.view-title{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.conversation-brand{display:flex;align-items:center;gap:9px;flex-wrap:wrap;min-width:0}
+#brand{font-size:18px;letter-spacing:-.35px;word-break:break-word}
+#case-meta{font-size:12px;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+#tools{margin-top:12px}
+#tools button,#link{font-size:12px;padding:8px 10px}
+#activity{padding:12px 18px;border-bottom:1px solid var(--line);background:#fafcfc}
+#activity h3{margin-bottom:6px}
+.timeline{padding:11px 18px;background:#f6faf8;border-bottom:1px solid var(--line)}
+.timeline .section-head{margin-bottom:5px}.timeline h3{margin:0;color:#31575b}
+#timeline-button{font-size:11px;padding:6px 9px;border-color:#bad5ca;color:#176653;background:#fff}
+#timeline-content{font-size:12px;color:#50676d}
+.timeline-status{font-weight:700;color:#224f45;margin-top:4px}
+.timeline-events{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.timeline-event{font-size:10px;font-weight:650;border-radius:6px;padding:4px 7px;border:1px solid #d2e4dc;background:#fff;color:#355c54;overflow-wrap:anywhere}
+.timeline-match{display:block;font-size:11px;color:#227047;margin-top:5px}.timeline-match.missing{color:#a45a24}
+#log{display:flex;gap:6px;flex-wrap:wrap}
+.activity-item{font-size:11px;border:1px solid #dae5e6;background:#fff;border-radius:7px;padding:4px 8px;color:#526771}
+.activity-item.ok{background:#edf7f0;border-color:#d4e8da;color:#256343}
+.activity-item.unknown{background:#fff0e6;color:#a05324;border-color:#f3d5c2}
+#thread{display:flex;flex-direction:column;gap:12px;overflow:auto;overscroll-behavior:contain;height:440px;min-height:245px;background:#f6f8f8;padding:20px}
+.msg{max-width:82%;padding:11px 13px;align-self:flex-start;white-space:pre-wrap;overflow-wrap:anywhere;background:#fff;border:1px solid #e0e7e8;border-radius:12px 12px 12px 3px}
+.msg.mine{align-self:flex-end;background:#e2f3ed;border-color:#cce6dc;border-radius:12px 12px 3px 12px}
+.msg small{font-size:10px;display:block;margin-top:5px;text-align:right;white-space:normal}
+.msg .role-label{font-size:10px;color:#57717a;display:block;font-weight:650;margin-bottom:2px;white-space:normal}
+#deskReply{padding:14px 18px 18px;border-top:1px solid var(--line)}
+#deskReply p{font-size:12px;font-weight:620;color:var(--muted);margin-bottom:8px}
+#templates button{font-size:12px;padding:7px 10px}
+#languages{gap:6px;padding:10px 14px;background:#fff;border-bottom:1px solid var(--line);justify-content:center}
+#languages button{font-size:12px;padding:5px 9px;border-radius:18px}
+#languages button.current{background:var(--pale);border-color:#a7d5c8;color:#075c4b;font-weight:650}
+#quick{padding:11px 14px;gap:6px;background:white;border-top:1px solid #eaf0f0}
+#quick:empty,#languages:empty{display:none}
+#quick button{font-size:12px;border-color:#b8d8ce;color:#0a6955;background:#f4fbf8;border-radius:18px;padding:7px 12px}
+#quick button.stop{color:#a33a40;background:#fdf2f2;border-color:#e9c6c7}
+#composer{display:flex;gap:8px;padding:12px 14px 15px;background:#fff;border-top:1px solid var(--line)}
+#text{min-width:80px;flex:1;border-radius:20px;padding:10px 15px;background:#f4f7f7}
+#submit{border-radius:20px;font-weight:650;padding:9px 17px}
+.chat{background:#e8efef}
+.chat .topbar{padding:12px max(16px,calc((100vw - 710px)/2))}
+.chat main{max-width:750px;padding:17px 14px}
+.chat #layout{display:block}
+.chat #view{border-radius:18px;box-shadow:0 7px 35px #18393d0d}
+.chat .view-head{background:#fff;padding:18px 16px}
+.chat #brand{font-size:19px}
+.chat #thread{height:min(53vh,520px);background:#edf3f2;padding:16px}
+.chat .msg{max-width:88%;font-size:15px;line-height:1.48}
+.chat #state{margin-top:3px;color:var(--muted);font-size:12px;white-space:normal}
+.chat .brandcontext{display:none}
+.chat .conversation-brand{display:flex;flex-direction:column;align-items:flex-start;gap:1px}
+.chat .desk,.deskview .client,[hidden]{display:none!important}
+@media(max-width:1100px){
+  #metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .analytics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .analytics .timing-card{grid-column:1/-1}
+  .timing-card #timing-chart{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
+  .target-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .estimate-inputs{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:760px){
+  main{padding:16px 10px 24px}.topbar{padding:12px 12px}
+  h1{font-size:23px}.page-head{gap:10px;margin-bottom:12px}
+  #metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .kpi{padding:12px}.kpi-value{font-size:25px}
+  .analytics{grid-template-columns:1fr;gap:9px}.analytics .timing-card{grid-column:auto}
+  .timing-card #timing-chart{display:block}
+  #layout{display:block}.queue-panel{margin-bottom:12px}
+  #queue{max-height:260px}.view-head{padding:13px 12px}
+  #thread{height:410px;padding:12px}.msg{max-width:94%}
+  #health-panel{padding:10px;gap:6px 10px;margin-bottom:18px}
+  #activity,#deskReply{padding:10px 12px}#mode{font-size:11px}
+  .chat main{padding:9px 6px}.chat #thread{height:52vh;min-height:235px}
+  .chat .msg{max-width:92%}
+  .topnav{display:none}.target-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .target{padding:9px}.target strong{font-size:18px}
+  .estimate-inputs{grid-template-columns:repeat(2,minmax(0,1fr))}.estimate-results{grid-template-columns:1fr}
+  .timeline{padding:9px 12px}.review-strip{gap:5px}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brandlock">
+    <div class="brandmark" aria-hidden="true">D</div>
+    <div>
+      <div class="brandname" id="title">Dellivery</div>
+      <div class="brandcontext desk">Last-mile rescue desk</div>
+    </div>
+  </div>
+  <nav class="topnav desk" aria-label="Dashboard sections"><button id="nav-overview" type="button">Overview</button><button id="nav-impact" type="button">Pilot targets</button><button id="nav-cases" type="button">Cases</button></nav>
+  <span id="mode">Connecting</span>
+</header>
+<main>
+  <p id="error" role="alert"></p>
+  <section class="desk" aria-label="Operations overview">
+    <div class="page-head">
+      <div><h1>Delivery recovery</h1><p class="heading-meta" id="scope-note">Connecting to your case queue…</p></div>
+      <div class="row"><span id="connection" data-state="wait">Connecting</span><button id="create" class="primary">+ New test chat</button></div>
+    </div>
+    <div id="metrics"></div>
+    <section class="panel business" id="business-impact" aria-label="Pilot business targets">
+      <div class="section-head"><h2>4-week pilot scorecard</h2><span class="muted">Client targets · final outcomes not yet available</span></div>
+      <div class="target-grid">
+        <div class="target"><h3>RTO rate</h3><strong>&lt;24%</strong><p>Baseline: 31%</p><span class="target-status" id="target-rto-status">Not measured</span></div>
+        <div class="target"><h3>Successful reattempts</h3><strong>&gt;70%</strong><p>Delivered / attempted reattempts</p><span class="target-status" id="target-reattempt-status">Not measured</span></div>
+        <div class="target"><h3>Median final resolution</h3><strong>&lt;2 hours</strong><p>Failed attempt to final outcome</p><span class="target-status" id="target-resolution-status">Not measured</span></div>
+        <div class="target"><h3>Cost per rescue</h3><strong>≤₹10</strong><p>Recorded spend / verified deliveries</p><span class="target-status" id="target-cost-status">Not measured</span></div>
+      </div>
+      <p class="business-foot">Contact SLA: every NDR customer within 30 minutes. External contact receipts and final delivery outcomes are not connected in this pilot.</p>
+    </section>
+    <details class="panel estimator" id="cost-estimator">
+      <summary>Estimate cost per rescued shipment <span class="muted">— editable scenario, not measured results</span></summary>
+      <div class="estimate-wrap">
+        <p class="chart-note">Example assumptions only. Include compute, customer messaging and operator handling for the same NDR cohort.</p>
+        <div class="estimate-inputs">
+          <div><label for="est-volume">NDR cases in cohort</label><input id="est-volume" type="number" min="1" max="100000000" step="1" value="2000"></div>
+          <div><label for="est-infra">Compute / hosting (₹ per cohort)</label><input id="est-infra" type="number" min="0" max="10000000000" step="100" value="1000"></div>
+          <div><label for="est-chat">Messaging (₹ per case)</label><input id="est-chat" type="number" min="0" max="1000000" step="0.01" value="0.50"></div>
+          <div><label for="est-review">Cases needing human review (%)</label><input id="est-review" type="number" min="0" max="100" step="1" value="25"></div>
+          <div><label for="est-minutes">Operator minutes per reviewed case</label><input id="est-minutes" type="number" min="0" max="1440" step="0.5" value="2"></div>
+          <div><label for="est-hourly">Operator cost (₹ per hour)</label><input id="est-hourly" type="number" min="0" max="1000000" step="10" value="150"></div>
+          <div><label for="est-rescue">Cases successfully rescued (%)</label><input id="est-rescue" type="number" min="0" max="100" step="1" value="25"></div>
+        </div>
+        <div class="estimate-results" aria-live="polite">
+          <div class="estimate-result"><small>Projected cohort spend</small><strong id="est-spend">—</strong></div>
+          <div class="estimate-result"><small>Projected verified rescues</small><strong id="est-deliveries">—</strong></div>
+          <div class="estimate-result"><small>Projected cost / rescue</small><strong id="est-per-rescue">—</strong><span id="est-compare" class="estimate-compare"></span></div>
+        </div>
+        <p id="est-breakdown" class="estimate-assumption"></p><p class="estimate-assumption">This scenario does not modify recorded pilot metrics. Replace assumptions with actual pilot expenses and verified delivery counts before making a savings claim.</p>
+      </div>
+    </details>
+    <div class="analytics">
+      <section class="panel chart-card">
+        <h2>Recovery actions</h2>
+        <p class="chart-note">Accepted requests and blocked cases; not verified deliveries</p>
+        <div id="outcomes"></div>
+      </section>
+      <section class="panel chart-card">
+        <h2>Case composition</h2>
+        <p class="chart-note">Current conversation language</p>
+        <div id="language-chart"></div>
+        <div id="reason-list"></div>
+      </section>
+      <section class="panel chart-card timing-card">
+        <h2>Accepted write timing</h2>
+        <div class="timing-head"><span id="median">—</span><small>median minutes</small></div>
+        <div id="timing-chart"></div>
+        <p class="chart-note" id="timing-note">From case intake to a TMS-accepted action; not final resolution.</p>
+      </section>
+    </div>
+    <section class="panel" id="health-panel" aria-label="Service health and operational metrics">
+      <div id="health-note">Waiting for service status.</div>
+    </section>
+    <div class="workspace-title" id="workspace-section"><h2>Conversation workspace</h2></div>
+    <div class="panel review-strip" id="review-quick"><span>Review categories</span></div>
+  </section>
+  <div id="layout">
+    <aside class="panel queue-panel desk" aria-label="Conversation queue">
+      <div class="section-head queue-heading"><h2>Case queue</h2><span id="queue-count">0 cases</span></div>
+      <input id="search" type="search" placeholder="Search brand or shipment" aria-label="Search cases" autocomplete="off">
+      <div class="filters">
+        <div><label for="filter">Status</label><select id="filter"><option value="">All statuses</option><option value="human">Human review</option><option value="open">Active</option><option value="done">Completed</option><option value="blocked">Opted out</option><option value="sending">Submitting</option><option value="closed">Closed</option></select></div>
+        <div><label for="lang-filter">Language</label><select id="lang-filter"><option value="">All languages</option><option value="en">English</option><option value="hinglish">Hinglish</option><option value="hi">Hindi</option><option value="ta">Tamil</option></select></div>
+        <div><label for="brand-filter">Brand</label><select id="brand-filter"><option value="">All brands</option></select></div>
+        <div><label for="outcome-filter">Outcome</label><select id="outcome-filter"><option value="">All outcomes</option><option value="accepted">Accepted actions</option><option value="reattempt">Reattempt booked</option><option value="address_update">Address corrected</option><option value="prepaid">Prepaid requested</option><option value="rto">Return requested</option><option value="verified">Verified delivery</option><option value="none">No accepted action</option></select></div>
+        <div><label for="review-filter">Review reason</label><select id="review-filter"><option value="">All cases</option><option value="reconcile">Unknown TMS write</option><option value="agent_review">Agent review</option><option value="takeover">Operator takeover</option><option value="no_reply">No local reply</option></select></div>
+        <div><label for="sort-filter">Sort</label><select id="sort-filter"><option value="priority">Review priority</option><option value="recent">Recently updated</option><option value="oldest">Oldest intake</option></select></div>
+      </div>
+      <div id="queue"><p class="empty-state">Loading cases…</p></div>
+      <div class="pagination"><button id="prev" type="button" disabled>Previous</button><span id="page-indicator">—</span><button id="next" type="button" disabled>Next</button></div>
+    </aside>
+    <section class="panel" id="empty-view"><p class="empty-state">Select a conversation to see its messages and recorded actions.</p></section>
+    <section class="panel" id="view" hidden>
+      <div class="view-head">
+        <div class="view-title">
+          <div><div class="conversation-brand"><strong id="brand">Dellivery</strong><span id="state"></span></div><p class="desk" id="case-meta"></p></div>
+          <a id="link" class="button desk" target="_blank" rel="noopener noreferrer">Open customer chat ↗</a>
+        </div>
+        <div id="tools" class="row desk"></div>
+      </div>
+      <div id="activity" class="desk"><h3>Recorded actions and handoffs</h3><div id="log"></div></div>
+      <section class="timeline desk" id="timeline-panel"><div class="section-head"><h3>Shipment evidence · TMS</h3><button id="timeline-button" type="button">Check live timeline</button></div><div id="timeline-content" aria-live="polite">Read-only shipment status and event history. No action is replayed.</div></section>
+      <div id="languages" class="row client" aria-label="Conversation language"></div>
+      <div id="thread" role="log" aria-label="Conversation messages" aria-live="polite"></div>
+      <div class="row client" id="quick"></div>
+      <form class="client" id="composer">
+        <input id="text" maxlength="1200" required autocomplete="off" aria-label="Write a message">
+        <button class="primary" id="submit" type="submit">Send</button>
+      </form>
+      <div id="deskReply" class="desk" hidden><p>Send an approved reply in the customer's language</p><div class="row" id="templates"></div></div>
+    </section>
+  </div>
+</main>
+<script src="/ui.js"></script>
+</body>
+</html>
