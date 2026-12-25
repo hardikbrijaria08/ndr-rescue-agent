@@ -62,7 +62,7 @@ class DashboardTests(unittest.TestCase):
         self.server.LIVE=True
         fake=Mock()
         fake.request.return_value={'status':'REATTEMPT_SCHEDULED','customer':{'phone':'PRIVATE_PHONE'},
-           'timeline':[{'event':'DELIVERY_FAILED','address':'PRIVATE_ADDRESS'},
+           'timeline':[{'event':'DELIVERY_FAILED','address':'PRIVATE_ADDRESS','at':'2026-12-24T10:00:00+05:30'},
                        {'event':'REATTEMPT_SCHEDULED','details':{'phone':'PRIVATE_PHONE'}},
                        {'event':'Some private description'}]}
         self.server.api=fake
@@ -73,6 +73,7 @@ class DashboardTests(unittest.TestCase):
         fake.request.assert_called_once_with('/v1/shipments/DLVone')
         self.assertEqual(data['events'],['DELIVERY_FAILED','REATTEMPT_SCHEDULED','UNRECOGNIZED'])
         self.assertTrue(data['matches'][0]['present'])
+        self.assertEqual(data['event_details'][0]['timestamp'],'2026-12-24T10:00:00+05:30')
         self.assertNotIn('PRIVATE',response.text)
         with self.store.tx() as c:
             self.assertEqual(c.execute('SELECT count(*) FROM jobs').fetchone()[0],before)

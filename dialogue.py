@@ -2,7 +2,8 @@
 from datetime import datetime, date, timedelta, timezone
 from uuid import uuid4
 import re
-from words import say, detect, LANG
+from words import say, detect, LANG, opening
+from brand_policy import action_allowed, language_allowed
 IST=timezone(timedelta(hours=5, minutes=30))
 YES = {"yes", "yes correct", "yes please", "correct", "confirm", "confirmed",
        "go ahead", "please proceed", "yes go ahead", "ok", "okay", "sure",
@@ -46,13 +47,8 @@ def parse_time(text, today):
 
 
 YES.update(["ஆம் சரி","yes confirm","y","haan ji","yes do it","haan kar do","confirm it"])
-YES.update({
-    "ha", "ha ji", "hanji", "haanji",
-    "hanjee", "haanjee", "han jee",
-    "haan jee", "ji haan", "हाँ जी",
-    "हां जी", "हाँजी", "हांजी",
-    "जी हाँ", "जी हां"
-})
+YES.update({"ha", "ha ji", "hanji", "haanji", "hanjee", "haanjee", "han jee", "haan jee", "ji haan", "हाँ जी", "हां जी", "हाँजी", "हांजी", "जी हाँ", "जी हां"})
+YES.update({"yes that works","yes that is correct","yes please do","that works","that works for me","looks good","please confirm","haan bilkul","bilkul","haan sahi","theek hai kar do","जी बिल्कुल","बिल्कुल","हाँ कर दीजिए","ஆம் செய்யுங்கள்","சரி செய்யுங்கள்"})
 NO.add("இல்லை")
 DAY[1]+="|kl|tmrw|tmr"
 SLOT["afternoon"]+="|dopehar|दोपहर में"
@@ -61,20 +57,8 @@ LANGS={"english":"en","हिन्दी":"hi","हिंदी":"hi","hindi":"
 
 def stop(text):
     t=normalize(text)
-    t = re.sub(
-        r"\b(?:do not|don['’]t|never)\s+(?:stop|unsubscribe|opt[ -]?out)\b",
-        " ",
-        t
-    ).strip()
-
-    if re.fullmatch(
-        r"(?:please\s+)?(?:i\s+)?(?:don['’]t|do not|no longer)\s+want\s+"
-        r"(?:any\s+more\s+|any\s+|more\s+)?"
-        r"(?:(?:delivery|order|shipping)\s+)?"
-        r"(?:updates?|notifications?|messages?|texts?)"
-        r"(?:\s+(?:anymore|any more|again|from you))?(?:\s+please)?",
-        t
-    ):
+    t=re.sub(r"\b(?:do not|don['’]t|never)\s+(?:stop|unsubscribe|opt[ -]?out)\b", " ", t).strip()
+    if re.fullmatch(r"(?:please\s+)?(?:i\s+)?(?:don['’]t|do not|no longer)\s+want\s+(?:any\s+more\s+|any\s+|more\s+)?(?:(?:delivery|order|shipping)\s+)?(?:updates?|notifications?|messages?|texts?)(?:\s+(?:anymore|any more|again|from you))?(?:\s+please)?",t):
         return True
     return bool(re.search(r"\b(?:stop(?! wasting)|unsubscribe|opt[ -]?out|remove me from|do not (?:contact|text|message)|don['’]?t (?:message|contact|text)|no more messages|messages? mat|msg mat|band karo|text mat|mat bhej|do not send me|don.t send me|no more texts)\b|संदेश मत|मैसेज बंद|मैसेज मत|संदेश बंद|संपर्क न करें|செய்தி அனுப்ப வேண்டாம்|செய்திகளை நிறுத்த|தொடர்பு கொள்ள வேண்டாம்",t))
 
@@ -82,6 +66,7 @@ def dates(today):
     return [(today+timedelta(days=i)).isoformat() for i in range(4) if (today.weekday()+i)%7!=6]
 
 def validate(action,p,event,today):
+    if not action_allowed(event,action): return False
     if action=="reattempt":
         return p.get("date") in dates(today) and p.get("slot") in SLOT
     if action=="address_update":
@@ -118,7 +103,8 @@ def turn(event,state,message,today,model=None):
     t=normalize(message)
     if t in LANGS:
         lang=LANGS[t]
-        if state.get("phase")=="open": return dict(state,lang=lang),say(lang,"hello")
+        if not language_allowed(event,lang): return dict(state,phase="human"),say(state["lang"],"handoff")
+        if state.get("phase")=="open": return dict(state,lang=lang),opening(event,lang)
         return dict(state,lang=lang),render(lang,state.get("prompt","hello"),state.get("p"),state.get("options"))
     lang=detect(message,lang)
     old=state.get("action")
@@ -134,6 +120,9 @@ def turn(event,state,message,today,model=None):
         return s,render(lang,key,params,options)
     if stop(message):
         return dict(lang=lang,phase="sending",id=str(uuid4()),action="opt_out",p={}),None
+    if not language_allowed(event,lang):
+        lang=state["lang"]
+        return reply("handoff","human")
     if t in ("help","human","agent","operator","मदद","உதவி","talk to a human"):
         return reply("handoff","human")
     if t in YES:
@@ -152,48 +141,38 @@ def turn(event,state,message,today,model=None):
     if re.search(r"cricket|match|score|मैच|மேட்ச்",t): return reply("redirect")
     if re.search(r"\b(?:next|this) (?:week|month|year)\b",t) and "week" not in t:
         return reply("range","collect","reattempt",{},available)
-    if re.search(r"don't cancel|do not cancel|don't return|cancel mat|not tomorrow|except |avoid |not (?:the )?(?:morning|afternoon|evening)",t):
+    if re.search(r"(?:don['’]t|do not|never)\s+(?:cancel|return|send\s+(?:it|the parcel|the package|the order)\s+back)",t) and re.search(r"another delivery|deliver again|redeliver|reattempt|try again|another attempt",t):
+        t=re.sub(r"(?:don['’]t|do not|never)\s+(?:cancel(?: it)?|return(?: it)?|send\s+(?:it|the parcel|the package|the order)\s+back)","",t).strip()
+    if re.search(r"don't cancel|do not cancel|don't return|do not return|(?:don['’]t|do not|never)\s+send\s+(?:it|the parcel|the package|the order)\s+back|cancel mat|not tomorrow|except |avoid |not (?:the )?(?:morning|afternoon|evening)",t):
         return reply("withdraw")
     action=None
-    days, slots, remainder = parse_time(t, today)
-    if (
-        old == "reattempt"
-        and state.get("phase") == "collect"
-        and state.get("prompt") in ("day", "range")
-        and not days
-    ):
-        short = re.fullmatch(r"(\d{1,2})(?:st|nd|rd|th)?", remainder)
-
+    days,slots,remainder=parse_time(t,today)
+    # A day-of-month alone is meaningful only in an explicit date-choice turn.
+    # Use the previously displayed dates, not an inferred or arbitrary date.
+    if old=="reattempt" and state.get("phase")=="collect" and state.get("prompt") in ("day","range") and not days:
+        short=re.fullmatch(r"(\d{1,2})(?:st|nd|rd|th)?",remainder)
         if short:
-            offered = [
-                d for d in state.get("options") or []
-                if d in available
-            ]
-
-            matches = [
-                date.fromisoformat(d) for d in offered
-                if date.fromisoformat(d).day == int(short[1])
-            ]
-
-            if len(matches) != 1:
-                p.pop("date", None)
-                return reply("range", "collect", old, p, offered or available)
-
+            offered=[d for d in state.get("options") or [] if d in available]
+            matches=[date.fromisoformat(d) for d in offered if date.fromisoformat(d).day==int(short[1])]
+            if len(matches)!=1:
+                p.pop("date",None)
+                return reply("range","collect",old,p,offered or available)
             days.add(matches[0])
     week="next week" in t or "अगले हफ्ते" in t or "அடுத்த வாரம்" in t
-    if re.search(r"\bcancel\b|return it|return order|never ordered|didn.t order|wapas|nahi chahiye|वापस|रद्द|திருப்பி|ரத்து",t):
+    if re.search(r"\bcancel\b|return it|return order|return the parcel|return to sender|send (?:it|the parcel|the package|the order) back|no longer need|do not want this (?:parcel|order)|never ordered|didn.t order|wapas|nahi chahiye|वापस|रद्द|திருப்பி|ரத்து",t):
         action="rto"
-    elif re.search(r"\bupi\b|online pay|pay online|prepaid|payment link|ऑनलाइन|ஆன்லை",t):
+    elif re.search(r"\bupi\b|online pay|pay online|prepaid|payment link|electronic payment|card payment|pay by card|pay by upi|ऑनलाइन|ஆன்லை",t):
         action="prepaid"
-    elif re.search(r"address|landmark|pincode|पता|पिनकोड|முகவரி|பின்கோடு|\bflat \d|\bhouse \d",t) or (old=="address_update" and not days and not slots):
+    elif re.search(r"address|landmark|pincode|पता|पिनकोड|முகவரி|பின்கோடு|\bflat \d|\bhouse \d",t) or (old=="address_update" and not days and not slots) or (event.get("reason_code")=="ADDRESS_ISSUE" and re.search(r"\d",message) and re.search(r"(?i)near|opposite|road|street|flat|house|ke paas|के पास|அருகில்|\b[1-9][0-9]{5}\b",message) and not days and not slots):
         action="address_update"
-    elif days or slots or week or re.search(r"reschedul|redeliver|try again|delivery again|\d{4}-\d\d-\d\d",t):
+    elif days or slots or week or re.search(r"reschedul|redeliver|reattempt|try again|another delivery|another attempt|delivery again|\d{4}-\d\d-\d\d",t):
         action="reattempt"
     elif model:
         action=model(message,old,lang)
         if action=="handoff": return reply("handoff","human")
         if action=="no_promise": return reply("no_promise")
         if action=="close_politely": return reply("close_politely","closed")
+    if action in WRITES and not action_allowed(event,action): return reply("handoff","human")
     if action and action!=old: p={}
     if action=="reattempt" and re.search(r"(?:\b(?:nahi|nhi|nahin|mat|no|not)\b|नहीं|வேண்டாம்)",t):
         correction=bool(re.match(r"^(?:no|nahi|nhi|nahin|नहीं|வேண்டாம்)\s",t) and old=="reattempt" and (slots or days))

@@ -194,6 +194,11 @@ function kpi(label,value,note='',cls='',filter={}) {
   card.append(node('span',label,'kpi-label'),node('strong',num(value),'kpi-value'),node('span',note,'kpi-note'));
   return card;
 }
+function statKpi(label,value,note,cls='') {
+  const card=node('div','','kpi '+cls);
+  card.append(node('span',label,'kpi-label'),node('strong',value,'kpi-value'),node('span',note,'kpi-note'));
+  return card;
+}
 function healthItem(label,value,cls='',dot='') {
   const item=node('div','','health-item '+cls);
   if(dot)item.append(node('span','','health-dot '+dot));
@@ -204,7 +209,7 @@ function overview(d) {
   rows=Array.isArray(d.items)?d.items:[];
   currentMode=d.mode;
   if(!initializedSelection&&rows.length){selected=selected||sortedCases(rows,'priority')[0].id;version=0;last='';initializedSelection=true;}
-  $('mode').textContent=d.mode==='demo'?'Local demo':'TMS sandbox';
+  $('mode').textContent=d.mode==='demo'?'Demo mode':'TMS sandbox';
   $('scope-note').textContent=d.mode==='demo'
     ? 'Simulated cases and writes · no live TMS activity'
     : 'Sandbox cases · TMS write acknowledgments, not real customer contact';
@@ -235,7 +240,7 @@ function overview(d) {
     ['>30–120 min',writeTimes.filter(t=>t>30&&t<=120).length],
     ['Over 120 min',writeTimes.filter(t=>t>120).length]
   ];
-  const sig=JSON.stringify([rows.length,active,review,noReply,accepted,d.verified,d.median,d.cost,actions,languages,topReasons,timing]);
+  const sig=JSON.stringify([rows.length,active,review,noReply,accepted,d.verified,d.median,d.cost,d.contact_started,d.customer_replied,d.resolved,d.rescue_pct,d.median_final,actions,languages,topReasons,timing]);
   if(sig!==lastOverview){
     lastOverview=sig;
     $('metrics').replaceChildren(
@@ -243,7 +248,12 @@ function overview(d) {
       kpi('Active conversations',active,'Open or awaiting input','',{status:'open'}),
       kpi('Human review',review,num(noReply)+' no local reply · '+num(review-noReply)+' other','review',{status:'human'}),
       kpi('Accepted actions',accepted,'Rebook, address, prepaid or return','',{outcome:'accepted'}),
-      kpi('Verified deliveries',Number.isFinite(d.verified)?d.verified:0,d.mode==='demo'?'Simulated verification':'Recorded after verification','tint',{outcome:'verified'})
+      kpi('Verified deliveries',Number.isFinite(d.verified)?d.verified:0,d.mode==='demo'?'Simulated verification':'Recorded after verification','tint',{outcome:'verified'}),
+      statKpi('Contact initiated',num(d.contact_started),'Local chats started; not outbound receipts'),
+      statKpi('Customers contacted',num(d.customer_replied),'Cases with a customer reply in chat'),
+      statKpi('Resolved cases',num(d.resolved),'Verified delivery or TMS-confirmed return'),
+      statKpi('Rescued %',Number.isFinite(d.rescue_pct)?decimal(d.rescue_pct)+'%':'—','Verified deliveries / chats started','tint'),
+      statKpi('Median time to resolve',Number.isFinite(d.median_final)?decimal(d.median_final)+' min':'—','Failure to verified delivery / confirmed return')
     );
     drawBars('outcomes',actions,{empty:'No actions recorded yet.',colors:['#13826a','#41978a','#3e7292','#bb8152','#a86b75']});
     drawBars('language-chart',languages,{empty:'No conversations yet.',colors:['#147d68','#41978a','#588ba6','#7e88a5','#9aa8ad']});
@@ -318,7 +328,11 @@ function renderTimeline() {
   const stamp=Number.isFinite(d.checked_at)?new Date(d.checked_at*1000).toLocaleString('en-IN'):'—';
   box.append(node('div','TMS status: '+(d.status||'Unavailable'),'timeline-status'));
   const events=node('div','','timeline-events');
-  for(const event of d.events||[])events.append(node('span',event,'timeline-event'));
+  const details=d.event_details|| (d.events||[]).map(event=>({event}));
+  for(const item of details){
+    const text=item.timestamp?item.event+' · '+new Date(item.timestamp).toLocaleString('en-IN'):item.event;
+    events.append(node('span',text,'timeline-event'));
+  }
   if(!events.children.length)events.append(node('p','No event codes returned.','muted'));
   box.append(events);
   if(!d.matches?.length)box.append(node('p','No accepted local action to compare.','muted'));
@@ -348,7 +362,7 @@ function show(d) {
   $('brand').textContent=d.brand||'Dellivery';
   const locked=d.phase==='blocked',sending=d.phase==='sending',closed=['done','closed'].includes(d.phase);
   if(customer) {
-    $('mode').textContent=d.mode==='demo'?'Local demo':'TMS sandbox';
+    $('mode').textContent=d.mode==='demo'?'Demo mode':'TMS sandbox';
     document.documentElement.lang=d.lang==='hinglish'?'hi-Latn':d.lang;
     const status=clientStatus[d.lang]||clientStatus.en;
     $('state').textContent=locked?l.blocked:sending?l.busy:status[d.phase]||'';

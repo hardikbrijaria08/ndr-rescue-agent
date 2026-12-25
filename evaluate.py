@@ -45,4 +45,4 @@ def run(path):
     print("Distinct customer turn sequences",len(unique))
     print("Failed IDs and actions",failed)
     return failed
-if __name__=="__main__": run(sys.argv[1])
+if __name__=="__main__": raise SystemExit(bool(run(sys.argv[1])))

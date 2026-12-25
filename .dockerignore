@@ -1,0 +1,17 @@
+.git
+.venv
+venv
+private
+data
+pilot_pack
+.env*
+*.db*
+*.sqlite*
+*.jsonl
+*.log
+*.zip
+*.pem
+*.key
+__pycache__
+.pytest_cache
+.DS_Store

@@ -1,0 +1,15 @@
+{
+  "default": {
+    "tone": "friendly",
+    "allowed_actions": ["reattempt", "address_update", "prepaid", "rto"],
+    "languages": ["en", "hinglish", "hi", "ta"]
+  },
+  "Demo Store": {
+    "tone": "formal"
+  },
+  "Review Only Example": {
+    "tone": "formal",
+    "allowed_actions": ["reattempt", "address_update"],
+    "languages": ["en", "hi"]
+  }
+}

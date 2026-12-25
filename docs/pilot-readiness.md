@@ -14,7 +14,7 @@
 | STOP | Immediate local phone-level suppression and remote opt-out request. No further chat replies. Requires suppression migration across key rotation or host replacement. |
 | No reply | One reminder after 30 minutes of inactivity; human review after another 30 minutes. Worker requires running service. |
 | Human desk | Case filters, conversation history, reviewed replies, takeover/resume and read-only timeline. Does not provide unrestricted operator free text. |
-| Privacy | Local inference and no third-party AI payload logs. Plaintext local database and capability-based links are insufficient for public deployment. |
+| Privacy | Local/internal inference and PII minimization, with no third-party AI payload logs. Plaintext database and capability links are restricted to the synthetic hackathon pilot; they are insufficient for production customer deployment. |
 
 ## Four-week business scorecard
 
@@ -30,7 +30,7 @@ Final business outcomes are not measured in the sandbox. The operator may record
 
 ## Operational precautions
 
-Keep this service on loopback. Never publish operator/customer URLs, the TMS key, data files or local SQLite records. Use synthetic test messages. Sandbox mode may create real state changes inside the mock API, so stop other clients sharing the same rate allowance. A STOP can block future test chats if the sandbox reuses the same synthetic phone number; this is expected. Use a separately authorized test tenant for another test rather than clearing suppressions.
+Keep local development on loopback. Deployed mode requires an HTTPS gateway, a private operator token and a dedicated synthetic sandbox tenant. Share the operator link only with authorized evaluators; never publish tokens, customer URLs, the TMS key, data files or local SQLite records. Use synthetic test messages. Sandbox mode may create real state changes inside the mock API, so stop other clients sharing the same rate allowance. A STOP can block future test chats if the sandbox reuses the same synthetic phone number; this is expected. Use a separately authorized test tenant for another test rather than clearing suppressions.
 
 Before migrating from the earlier implementation, stop both services. With the correct tenant key and the original database available:
 
@@ -48,4 +48,4 @@ This imports legacy suppression digests from the old opt-out table only. It does
 4. Centralize idempotency, rate budgets, suppression and locking before running multiple instances. Verify end-to-end failover and recovery.
 5. Lock dependency versions, review security, run load and failure tests, conduct independent language QA and evaluate accessibility on real devices.
 
-Treat the current build as a functional sandbox pilot, not a service ready to contact real customers.
+Treat the current build as a functional sandbox pilot, not a service ready to contact real customers. For submission hosting see [deployment](deployment.md).

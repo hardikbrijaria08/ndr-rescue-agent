@@ -68,3 +68,10 @@ The final sandbox dashboard showed 2,013 cases, four accepted recovery/return ac
 ## 5. Remaining validation
 
 Evaluate on independently prepared multilingual conversations, including spelling variants, mixed-language replies, corrections and ambiguous consent. Measure intent and field extraction separately, plus no-premature-write and no-duplicate-write rates. Repeat live sandbox checks on authorized test cases and assess actual channel receipts, delivery outcomes, end-to-end costs and load before deployment.
+
+
+## Round 2 automated test contract
+
+The test_eval_api.py suite exercises the exact two POST routes with a synthetic TMS, including evaluator-key isolation, synchronous write completion, reattempt, address/PIN correction, prepaid, return, opt-out, disabled hooks and duplicate confirmation. The lost-response simulation applies a remote timeline event, throws a transport timeout, and returns the prior result on the retry with the same key. It asserts one remote event and two attempts with identical idempotency keys. This models the organizer failure scenario; it is not a claim that the actual live evaluator has passed.
+
+Per-brand restrictions, distinct greetings and known-PII masking are also tested. Run the full suite and the 300-case replay after installing changes.

@@ -51,10 +51,12 @@ No model prediction can authorize a TMS write. A pending customer-approved propo
 | --- | --- |
 | `server.py` | FastAPI application, background workers and operator/customer API |
 | `engine.py` | Durable conversation store, local classifier and paced TMS client |
+| `eval_api.py` | Organizer evaluation routes and tenant isolation |
+| `privacy.py`, `brand_policy.py`, `brands.json` | PII minimization and brand settings |
 | `dialogue.py` | Intent handling, field collection, validation and consent |
 | `words.py` | Language detection and controlled multilingual responses |
 | `index.html`, `ui.js` | Web customer chat and operations dashboard |
-| `evaluate.py`, `evaluate_model.py` | Conversation replay and local intent evaluation |
+| `evaluate.py`, `evaluate_model.py`, `smoke_eval.py` | Conversation replay, local intent evaluation, authorized sandbox hook smoke test |
 | `test_*.py` | Automated regression tests |
 | `import_stops.py` | Optional legacy suppression migration |
 | `start.sh` | Local launcher |
@@ -64,11 +66,22 @@ No model prediction can authorize a TMS write. A pending customer-approved propo
 
 The supplied 300-conversation replay passed 300/300 against a simulated TMS with the model disabled. This is a regression result, not a held-out LLM accuracy measurement. Manual sandbox tests also observed TMS timeline events for each supported write. See [evaluation](docs/evaluation.md) for the method and limitations.
 
-The browser-based customer channel is local; an actual outbound messaging provider and delivery receipts are not connected. The dashboard separates accepted actions from verified deliveries and shows client targets rather than inventing business outcomes. This is a single-host hackathon pilot, not a public production deployment.
+The browser-based customer channel can be deployed over HTTPS; an actual outbound messaging provider and delivery receipts are not connected. The dashboard separates accepted actions from verified deliveries and shows client targets rather than inventing business outcomes. This is a single-host hackathon pilot, not a production customer service.
 
-- [Architecture and safety](docs/architecture.md)
+- [Discovery and scope](docs/discovery.md)
+- [Architecture and safety](ARCHITECTURE.md)
+- [Deployment and verification](docs/deployment.md)
 - [Evaluation and reproducibility](docs/evaluation.md)
 - [Pilot requirements and release gates](docs/pilot-readiness.md)
 - [Demo walkthrough](docs/demo.md)
 
 Client-supplied data, credentials, conversation databases and customer identifiers are excluded from the repository.
+
+
+## Organizer automated evaluation
+
+```bash
+ENABLE_EVAL=1 bash start.sh demo
+```
+
+This enables the required POST /api/eval/conversations and POST /api/eval/conversations/{id}/messages contract. The evaluator supplies its own sandbox key and AWB; even if the desk is in demo mode, these endpoints read and write the real mock TMS for that key. Confirmed actions are completed synchronously before the message endpoint returns. Do not use unauthorized keys or real customer data. See [architecture](ARCHITECTURE.md) and [deployment](docs/deployment.md).
