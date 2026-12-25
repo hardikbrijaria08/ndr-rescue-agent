@@ -18,7 +18,7 @@ The kickoff identified five common reasons: unreachable customer, incorrect addr
 
 | Metric | Baseline / target | Measurement |
 |---|---|---|
-| RTO rate | 31% → below 24% | Actual returns / eligible pilot-brand shipments |
+| RTO rate | 31% → below 24% | RTOs / eligible NDR shipments in the pilot cohort; confirm the baseline denominator with the client before comparing |
 | Reattempt success | Above 70% | Delivered reattempts / attempted reattempts |
 | Median time to resolution | Below two hours | Failed-attempt timestamp to final outcome |
 | Contact SLA | Every NDR within 30 minutes | Confirmed contact receipt minus attempted-at timestamp |

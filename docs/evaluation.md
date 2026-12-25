@@ -61,13 +61,13 @@ The following event types were observed through shipment timeline reads during m
 | Confirm return | RTO_CONFIRMED |
 | Opt-out | CUSTOMER_OPTED_OUT |
 
-These are sandbox acknowledgments. An address update is not a reattempt booking; a payment link is not payment; none establishes actual delivery. Return and opt-out observations can share a shipment timeline. The timeline inspection UI itself is covered by mocked integration tests. The live button should also be exercised before the demo.
+These are sandbox acknowledgments. An address update is not a reattempt booking; a payment link is not payment; none establishes actual delivery. Return and opt-out observations can share a shipment timeline. The timeline inspection UI is covered by mocked integration tests and was also exercised during the deployed sandbox dashboard walkthrough.
 
-The final sandbox dashboard showed 2,013 cases, four accepted recovery/return actions, zero verified deliveries, and 1,999 cases requiring review because there was no local reply. The 0.6-minute median was intake-to-accepted-write time for four cases, not final resolution. These are one development snapshot, not pilot performance claims.
+An earlier development sandbox dashboard snapshot showed 2,013 cases, four accepted recovery/return actions, zero verified deliveries, and 1,999 cases requiring review because there was no local reply. The 0.6-minute median was intake-to-accepted-write time for four cases, not final resolution. These are one development snapshot, not pilot performance claims.
 
 ## 5. Remaining validation
 
-Evaluate on independently prepared multilingual conversations, including spelling variants, mixed-language replies, corrections and ambiguous consent. Measure intent and field extraction separately, plus no-premature-write and no-duplicate-write rates. Repeat live sandbox checks on authorized test cases and assess actual channel receipts, delivery outcomes, end-to-end costs and load before deployment.
+Evaluate on independently prepared multilingual conversations, including spelling variants, mixed-language replies, corrections and ambiguous consent. Measure intent and field extraction separately, plus no-premature-write and no-duplicate-write rates. Before a production rollout, repeat authorized synthetic sandbox checks and assess actual channel receipts, delivery outcomes, end-to-end costs and load.
 
 
 ## Round 2 automated test contract
@@ -75,3 +75,17 @@ Evaluate on independently prepared multilingual conversations, including spellin
 The test_eval_api.py suite exercises the exact two POST routes with a synthetic TMS, including evaluator-key isolation, synchronous write completion, reattempt, address/PIN correction, prepaid, return, opt-out, disabled hooks and duplicate confirmation. The lost-response simulation applies a remote timeline event, throws a transport timeout, and returns the prior result on the retry with the same key. It asserts one remote event and two attempts with identical idempotency keys. This models the organizer failure scenario; it is not a claim that the actual live evaluator has passed.
 
 Per-brand restrictions, distinct greetings and known-PII masking are also tested. Run the full suite and the 300-case replay after installing changes.
+
+## Public deployment verification (25–26 December 2026)
+
+- The application was deployed on an Azure Linux VM using Docker Compose, a private Ollama service and a Caddy HTTPS gateway. The health endpoint returned status `ok`, mode `sandbox` and `evaluation_enabled: true`.
+- The deployed synthetic sandbox smoke test passed conversation initialization, confirmation with synchronous TMS write-back, and duplicate confirmation prevention (exactly one `REATTEMPT_SCHEDULED` timeline event).
+- The operator dashboard and customer chat were exercised in sandbox mode, including a reattempt, timeline inspection and human takeover. Case history remained available after restarting the application.
+- The deployed 25-example model-only evaluation passed 24 examples in its initial run. One indirect reattempt request fell back to handoff at 25.10 seconds, consistent with the configured 25-second inference timeout. A targeted retest of that same message returned `reattempt` in 4.14 seconds. A new full 25/25 run has not been established; the original 24/25 result remains the recorded first-run outcome.
+- These are observed synthetic-sandbox and regression checks, not the organizer's hidden-test score or evidence of real-world delivery success.
+
+## Metrics and cost accounting
+
+The console distinguishes cases with a customer reply (the contact proxy), local chats started, resolved cases (verified delivery or confirmed return), and verified deliveries. The rescue percentage uses verified deliveries divided by chats started. Final resolution latency is measured from the failed-attempt timestamp to a verified delivery or confirmed return, when those events and timestamps are available. There is no external messaging receipt in this web-chat pilot.
+
+Cost per verified rescue is recorded cohort spend (`PILOT_COST_INR`) divided by verified deliveries for the same cohort. If either valid spend or verified delivery data is unavailable, the console reports the cost as not measured. The editable scenario estimator illustrates expected infrastructure, messaging and operator costs using explicit assumptions; it does not report measured savings.
